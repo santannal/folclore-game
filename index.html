@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Legends of Brazil: Card Duel</title>
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0d4f3c, #1a5d2e, #2d4a22, #8b4513);
+      color: white;
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1rem;
+      min-height: 100%;
+    }
+
+    .title {
+      text-align: center;
+      font-size: 2.5rem;
+      margin: 1rem 0;
+      text-shadow: 3px 3px 6px rgba(0,0,0,0.7);
+      background: linear-gradient(45deg, #ff6b35, #f7931e, #ffcc02);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 1.2rem;
+      margin-bottom: 2rem;
+      opacity: 0.9;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.5s ease-in;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .character-selection {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 2rem;
+      margin: 2rem 0;
+      align-items: start;
+    }
+
+    .player-section {
+      text-align: center;
+    }
+
+    .player-title {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+      color: #ffcc02;
+    }
+
+    .character-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    .character-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 15px;
+      padding: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      min-height: 120px;
+    }
+
+    .character-card:hover {
+      transform: translateY(-3px);
+      border-color: #ff6b35;
+      box-shadow: 0 8px 25px rgba(255,107,53,0.3);
+    }
+
+    .character-card.selected {
+      border-color: #ffcc02;
+      background: linear-gradient(145deg, rgba(255,204,2,0.2), rgba(255,107,53,0.1));
+    }
+
+    .character-card.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .character-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .character-name {
+      font-size: 1rem;
+      font-weight: bold;
+      color: #ffcc02;
+      margin-bottom: 0.3rem;
+    }
+
+    .character-stats {
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+
+    .vs-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      font-weight: bold;
+      color: #ff6b35;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+
+    .game-board {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 1rem;
+      height: 80vh;
+      margin: 1rem 0;
+    }
+
+    .game-controls {
+      position: fixed;
+      right: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      z-index: 1000;
+      background: rgba(0,0,0,0.8);
+      padding: 1rem;
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+    }
+
+    .player-area {
+      display: grid;
+      grid-template-columns: 200px 1fr 200px;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .player-info {
+      background: linear-gradient(145deg, rgba(0,0,0,0.3), rgba(0,0,0,0.1));
+      border-radius: 15px;
+      padding: 1rem;
+      border: 2px solid rgba(255,255,255,0.2);
+      text-align: center;
+    }
+
+    .player1 .player-info {
+      border-color: #4169e1;
+    }
+
+    .player2 .player-info {
+      border-color: #dc3545;
+    }
+
+    .player-avatar {
+      font-size: 3rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .player-name {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+
+    .health-bar {
+      background: rgba(255,255,255,0.2);
+      border-radius: 10px;
+      overflow: hidden;
+      height: 20px;
+      position: relative;
+      margin: 0.5rem 0;
+    }
+
+    .health-fill {
+      height: 100%;
+      transition: width 0.5s ease;
+      width: 100%;
+    }
+
+    .player1 .health-fill {
+      background: linear-gradient(45deg, #4169e1, #00bfff);
+    }
+
+    .player2 .health-fill {
+      background: linear-gradient(45deg, #dc3545, #ff6b35);
+    }
+
+    .bar-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 0.8rem;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+    }
+
+    .battlefield {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: linear-gradient(145deg, rgba(0,0,0,0.4), rgba(0,0,0,0.2));
+      border-radius: 20px;
+      padding: 2rem;
+      border: 2px solid rgba(255,255,255,0.1);
+      min-height: 300px;
+    }
+
+    .current-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .current-card h4 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+
+
+    .hand {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 1rem;
+      background: linear-gradient(145deg, rgba(0,0,0,0.3), rgba(0,0,0,0.1));
+      border-radius: 15px;
+      border: 2px solid rgba(255,255,255,0.2);
+    }
+
+    .card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 12px;
+      padding: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      width: 120px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .card:hover {
+      transform: translateY(-10px) scale(1.05);
+      border-color: #ffcc02;
+      box-shadow: 0 10px 30px rgba(255,204,2,0.4);
+    }
+
+    .card.selected {
+      border-color: #ff6b35;
+      background: linear-gradient(145deg, rgba(255,107,53,0.3), rgba(255,107,53,0.1));
+      transform: translateY(-5px);
+    }
+
+    .card.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .card-icon {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .card-name {
+      font-size: 0.9rem;
+      font-weight: bold;
+      margin-bottom: 0.3rem;
+      color: #ffcc02;
+    }
+
+    .card-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .card-effect {
+      font-size: 0.7rem;
+      opacity: 0.8;
+      line-height: 1.2;
+    }
+
+    .played-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.2), rgba(255,255,255,0.1));
+      border: 2px solid #ffcc02;
+      border-radius: 12px;
+      padding: 1rem;
+      width: 140px;
+      text-align: center;
+      animation: cardPlay 0.5s ease-out;
+    }
+
+    @keyframes cardPlay {
+      from { transform: scale(0.8) rotate(-10deg); opacity: 0; }
+      to { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .btn {
+      padding: 1rem 2rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      background: linear-gradient(145deg, #ff6b35, #f7931e);
+      color: white;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(255,107,53,0.4);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: linear-gradient(145deg, #4169e1, #00bfff);
+    }
+
+    .turn-indicator {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin: 1rem 0;
+      padding: 1rem;
+      background: linear-gradient(145deg, rgba(255,204,2,0.3), rgba(255,107,53,0.1));
+      border-radius: 15px;
+      border: 2px solid #ffcc02;
+    }
+
+
+
+    .victory-screen {
+      text-align: center;
+      background: linear-gradient(145deg, rgba(0,128,0,0.3), rgba(0,128,0,0.1));
+      border-radius: 15px;
+      padding: 3rem;
+      border: 2px solid rgba(0,255,0,0.3);
+    }
+
+    @media (max-width: 768px) {
+      .character-selection {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+      
+      .vs-divider {
+        order: 2;
+        font-size: 2rem;
+      }
+      
+      .game-board {
+        height: auto;
+      }
+      
+      .player-area {
+        grid-template-columns: 1fr;
+      }
+      
+      .battlefield {
+        grid-template-columns: 1fr;
+      }
+      
+      .hand {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Tela Inicial -->
+    <div id="menu-screen" class="screen active">
+      <h1 class="title">Legends of Brazil</h1>
+      <p class="subtitle">Card Duel</p>
+      
+      <div style="text-align: center; margin: 3rem 0;">
+        <p style="font-size: 1.2rem; margin-bottom: 2rem;">
+          🃏 Card duel with Brazilian folklore characters! 🃏
+        </p>
+        <p style="margin-bottom: 2rem;">
+          Each player chooses a character and uses their unique cards to defeat the opponent.
+        </p>
+        <button class="btn" onclick="showCharacterSelect()">Start Duel</button>
+      </div>
+    </div>
+
+    <!-- Seleção de Personagens -->
+    <div id="character-screen" class="screen">
+      <h2 style="text-align: center; margin-bottom: 2rem;">Choose Your Heroes</h2>
+      
+      <div class="character-selection">
+        <div class="player-section">
+          <div class="player-title">Player 1</div>
+          <div class="character-grid" id="player1-characters">
+            <div class="character-card" onclick="selectCharacter(1, 'curupira')">
+              <div class="character-icon">🧙‍♂️</div>
+              <div class="character-name">Curupira</div>
+              <div class="character-stats">❤️ 120 | 🔮 Protection</div>
+            </div>
+            <div class="character-card" onclick="selectCharacter(1, 'iara')">
+              <div class="character-icon">🧜‍♀️</div>
+              <div class="character-name">Iara</div>
+              <div class="character-stats">❤️ 100 | 🔮 Charm</div>
+            </div>
+            <div class="character-card" onclick="selectCharacter(1, 'saci')">
+              <div class="character-icon">🎭</div>
+              <div class="character-name">Saci-Pererê</div>
+              <div class="character-stats">❤️ 80 | 🔮 Agility</div>
+            </div>
+            <div class="character-card" onclick="selectCharacter(1, 'boitata')">
+              <div class="character-icon">🐍</div>
+              <div class="character-name">Boitatá</div>
+              <div class="character-stats">❤️ 150 | 🔮 Fire</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vs-divider">VS</div>
+
+        <div class="player-section">
+          <div class="player-title">Player 2</div>
+          <div class="character-grid" id="player2-characters">
+            <div class="character-card" onclick="selectCharacter(2, 'curupira')">
+              <div class="character-icon">🧙‍♂️</div>
+              <div class="character-name">Curupira</div>
+              <div class="character-stats">❤️ 120 | 🔮 Protection</div>
+            </div>
+            <div class="character-card" onclick="selectCharacter(2, 'iara')">
+              <div class="character-icon">🧜‍♀️</div>
+              <div class="character-name">Iara</div>
+              <div class="character-stats">❤️ 100 | 🔮 Charm</div>
+            </div>
+            <div class="character-card" onclick="selectCharacter(2, 'saci')">
+              <div class="character-icon">🎭</div>
+              <div class="character-name">Saci-Pererê</div>
+              <div class="character-stats">❤️ 80 | 🔮 Agility</div>
+            </div>
+            <div class="character-card" onclick="selectCharacter(2, 'boitata')">
+              <div class="character-icon">🐍</div>
+              <div class="character-name">Boitatá</div>
+              <div class="character-stats">❤️ 150 | 🔮 Fire</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-top: 2rem;">
+        <button class="btn btn-secondary" onclick="showMenu()">Back</button>
+        <button class="btn" id="start-game-btn" onclick="startGame()" disabled>Start Game</button>
+      </div>
+    </div>
+
+    <!-- Tela do Jogo -->
+    <div id="game-screen" class="screen">
+      <div class="turn-indicator" id="turn-indicator">
+        Player 1's Turn
+      </div>
+
+      <div class="game-board">
+        <!-- Área do Jogador 2 (topo) -->
+        <div class="player-area player2">
+          <div class="player-info">
+            <div class="player-avatar" id="player2-avatar">🧜‍♀️</div>
+            <div class="player-name" id="player2-name">Player 2</div>
+            <div class="health-bar">
+              <div class="health-fill" id="player2-health"></div>
+              <div class="bar-text" id="player2-health-text">100/100</div>
+            </div>
+            <div style="font-size: 0.9rem;">🃏 <span id="player2-cards">5</span> cards | 📊 <span id="player2-played">0</span>/20</div>
+          </div>
+          <div class="hand" id="player2-hand" style="opacity: 0.3;">
+            <!-- Cartas do jogador 2 (ocultas) -->
+          </div>
+          <div style="width: 200px;"></div>
+        </div>
+
+        <!-- Campo de Batalha -->
+        <div class="battlefield">
+          <div class="current-card" id="player1-current">
+            <h4 style="color: #4169e1;">Player 1</h4>
+            <div id="player1-card-slot" style="min-height: 160px; display: flex; align-items: center; justify-content: center; opacity: 0.5;">
+              Waiting for card...
+            </div>
+          </div>
+          
+          <div style="font-size: 3rem; color: #ff6b35;">⚔️</div>
+          
+          <div class="current-card" id="player2-current">
+            <h4 style="color: #dc3545;">Player 2</h4>
+            <div id="player2-card-slot" style="min-height: 160px; display: flex; align-items: center; justify-content: center; opacity: 0.5;">
+              Waiting for card...
+            </div>
+          </div>
+        </div>
+
+        <!-- Área do Jogador 1 (base) -->
+        <div class="player-area player1">
+          <div class="player-info">
+            <div class="player-avatar" id="player1-avatar">🧙‍♂️</div>
+            <div class="player-name" id="player1-name">Player 1</div>
+            <div class="health-bar">
+              <div class="health-fill" id="player1-health"></div>
+              <div class="bar-text" id="player1-health-text">120/120</div>
+            </div>
+            <div style="font-size: 0.9rem;">🃏 <span id="player1-cards">5</span> cards | 📊 <span id="player1-played">0</span>/20</div>
+          </div>
+          <div class="hand" id="player1-hand">
+            <!-- Cartas do jogador 1 -->
+          </div>
+          <div style="width: 200px;"></div>
+        </div>
+      </div>
+
+      <div class="game-controls">
+        <button class="btn" id="play-card-btn" onclick="playSelectedCard()" disabled>Play Card</button>
+        <button class="btn btn-secondary" onclick="endTurn()">End Turn</button>
+        <button class="btn" onclick="showMenu()" style="background: linear-gradient(145deg, #6c757d, #495057);">Menu</button>
+      </div>
+    </div>
+
+    <!-- Tela de Vitória -->
+    <div id="victory-screen" class="screen">
+      <div class="victory-screen">
+        <h2 id="winner-title">🏆 Victory! 🏆</h2>
+        <div id="winner-avatar" style="font-size: 5rem; margin: 2rem 0;">🧙‍♂️</div>
+        <p id="winner-text" style="font-size: 1.2rem; margin: 2rem 0;">
+          Congratulations! You mastered the powers of Brazilian folklore and won the duel!
+        </p>
+        <button class="btn" onclick="restartGame()">Play Again</button>
+        <button class="btn btn-secondary" onclick="showMenu()">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Estado do jogo
+    let gameState = {
+      currentScreen: 'menu',
+      player1: { character: null, health: 100, maxHealth: 100, hand: [], playedCards: [], cardsPlayed: 0 },
+      player2: { character: null, health: 100, maxHealth: 100, hand: [], playedCards: [], cardsPlayed: 0 },
+      currentTurn: 1,
+      selectedCard: null,
+      gameStarted: false,
+      maxCardsPerPlayer: 20
+    };
+
+    // Dados dos personagens
+    const characters = {
+      curupira: {
+        name: 'Curupira',
+        icon: '🧙‍♂️',
+        health: 120,
+        cards: [
+          { name: 'Confusing Footprints', icon: '👣', attack: 15, defense: 5, effect: 'Confuses enemy' },
+          { name: 'Forest Healing', icon: '🌿', attack: 0, defense: 0, effect: 'Heals 25 health' },
+          { name: 'Natural Protection', icon: '🛡️', attack: 10, defense: 15, effect: 'High defense' },
+          { name: 'Entangled Roots', icon: '🌳', attack: 20, defense: 10, effect: 'Traps enemy' },
+          { name: 'Forest Fury', icon: '💚', attack: 25, defense: 5, effect: 'Powerful attack' }
+        ]
+      },
+      iara: {
+        name: 'Iara',
+        icon: '🧜‍♀️',
+        health: 100,
+        cards: [
+          { name: 'Hypnotic Song', icon: '🎵', attack: 12, defense: 8, effect: 'Hypnotizes enemy' },
+          { name: 'Healing Waves', icon: '🌊', attack: 0, defense: 0, effect: 'Heals 20 health' },
+          { name: 'Protective Scales', icon: '🐟', attack: 8, defense: 18, effect: 'Aquatic protection' },
+          { name: 'Devastating Tide', icon: '🌀', attack: 22, defense: 6, effect: 'Area attack' },
+          { name: 'Seductive Charm', icon: '💙', attack: 18, defense: 12, effect: 'Controls enemy' }
+        ]
+      },
+      saci: {
+        name: 'Saci-Pererê',
+        icon: '🎭',
+        health: 80,
+        cards: [
+          { name: 'Whirlwind', icon: '🌪️', attack: 16, defense: 4, effect: 'Quick attack' },
+          { name: 'Mischief', icon: '😈', attack: 14, defense: 6, effect: 'Confuses enemy' },
+          { name: 'Magic Jump', icon: '🦘', attack: 12, defense: 12, effect: 'Dodges attacks' },
+          { name: 'Protective Cap', icon: '🎩', attack: 8, defense: 16, effect: 'Magic protection' },
+          { name: 'Sand Storm', icon: '💨', attack: 24, defense: 2, effect: 'Devastating attack' }
+        ]
+      },
+      boitata: {
+        name: 'Boitatá',
+        icon: '🐍',
+        health: 150,
+        cards: [
+          { name: 'Fire Breath', icon: '🔥', attack: 20, defense: 5, effect: 'Burns enemy' },
+          { name: 'Iron Scales', icon: '⚔️', attack: 10, defense: 20, effect: 'Maximum defense' },
+          { name: 'Flaming Eyes', icon: '👁️', attack: 18, defense: 8, effect: 'Paralyzes enemy' },
+          { name: 'Destructive Tail', icon: '💥', attack: 25, defense: 0, effect: 'Brutal attack' },
+          { name: 'Regeneration', icon: '❤️', attack: 0, defense: 0, effect: 'Heals 30 health' }
+        ]
+      }
+    };
+
+    // Funções de navegação
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(screen => {
+        screen.classList.remove('active');
+      });
+      document.getElementById(screenId).classList.add('active');
+      gameState.currentScreen = screenId;
+    }
+
+    function showMenu() {
+      showScreen('menu-screen');
+    }
+
+    function showCharacterSelect() {
+      // Reset selections
+      gameState.player1.character = null;
+      gameState.player2.character = null;
+      document.querySelectorAll('.character-card').forEach(card => {
+        card.classList.remove('selected', 'disabled');
+      });
+      document.getElementById('start-game-btn').disabled = true;
+      
+      showScreen('character-screen');
+    }
+
+    function selectCharacter(player, characterId) {
+      const card = event.target.closest('.character-card');
+      
+      // Verifica se já foi selecionado pelo outro jogador
+      if (card.classList.contains('disabled')) return;
+      
+      // Remove seleção anterior do jogador
+      document.querySelectorAll(`#player${player}-characters .character-card`).forEach(c => {
+        c.classList.remove('selected');
+      });
+      
+      // Se estava selecionado, deseleciona
+      if (gameState[`player${player}`].character === characterId) {
+        gameState[`player${player}`].character = null;
+        updateCharacterAvailability();
+        return;
+      }
+      
+      // Seleciona novo personagem
+      card.classList.add('selected');
+      gameState[`player${player}`].character = characterId;
+      
+      updateCharacterAvailability();
+      
+      // Verifica se ambos jogadores selecionaram
+      if (gameState.player1.character && gameState.player2.character) {
+        document.getElementById('start-game-btn').disabled = false;
+      }
+    }
+
+    function updateCharacterAvailability() {
+      const selectedChars = [gameState.player1.character, gameState.player2.character].filter(Boolean);
+      
+      document.querySelectorAll('.character-card').forEach(card => {
+        const characterId = card.onclick.toString().match(/'(\w+)'/)[1];
+        
+        if (selectedChars.includes(characterId)) {
+          // Se foi selecionado por este jogador, mantém selecionado
+          const isPlayer1Selected = gameState.player1.character === characterId;
+          const isPlayer2Selected = gameState.player2.character === characterId;
+          
+          if (card.closest('#player1-characters') && !isPlayer1Selected) {
+            card.classList.add('disabled');
+          } else if (card.closest('#player2-characters') && !isPlayer2Selected) {
+            card.classList.add('disabled');
+          } else {
+            card.classList.remove('disabled');
+          }
+        } else {
+          card.classList.remove('disabled');
+        }
+      });
+    }
+
+    function startGame() {
+      if (!gameState.player1.character || !gameState.player2.character) return;
+      
+      // Inicializa jogadores
+      const char1 = characters[gameState.player1.character];
+      const char2 = characters[gameState.player2.character];
+      
+      gameState.player1.health = char1.health;
+      gameState.player1.maxHealth = char1.health;
+      gameState.player1.hand = [...char1.cards];
+      gameState.player1.playedCards = [];
+      gameState.player1.cardsPlayed = 0;
+      
+      gameState.player2.health = char2.health;
+      gameState.player2.maxHealth = char2.health;
+      gameState.player2.hand = [...char2.cards];
+      gameState.player2.playedCards = [];
+      gameState.player2.cardsPlayed = 0;
+      
+      gameState.currentTurn = 1;
+      gameState.selectedCard = null;
+      gameState.gameStarted = true;
+      
+      // Atualiza interface
+      updateGameUI();
+      showScreen('game-screen');
+    }
+
+    function updateGameUI() {
+      const char1 = characters[gameState.player1.character];
+      const char2 = characters[gameState.player2.character];
+      
+      // Atualiza informações dos jogadores
+      document.getElementById('player1-avatar').textContent = char1.icon;
+      document.getElementById('player1-name').textContent = char1.name;
+      document.getElementById('player2-avatar').textContent = char2.icon;
+      document.getElementById('player2-name').textContent = char2.name;
+      
+      // Atualiza vida
+      updatePlayerHealth(1);
+      updatePlayerHealth(2);
+      
+      // Atualiza mãos
+      updatePlayerHand(1);
+      updatePlayerHand(2);
+      
+      // Atualiza cartas jogadas
+      updatePlayedCards();
+      
+      // Atualiza indicador de turno
+      updateTurnIndicator();
+    }
+
+    function updatePlayerHealth(player) {
+      const playerData = gameState[`player${player}`];
+      const healthPercent = (playerData.health / playerData.maxHealth) * 100;
+      
+      document.getElementById(`player${player}-health`).style.width = healthPercent + '%';
+      document.getElementById(`player${player}-health-text`).textContent = `${playerData.health}/${playerData.maxHealth}`;
+    }
+
+    function updatePlayerHand(player) {
+      const playerData = gameState[`player${player}`];
+      const handElement = document.getElementById(`player${player}-hand`);
+      
+      // Atualiza contador de cartas (sempre 5 cartas disponíveis)
+      document.getElementById(`player${player}-cards`).textContent = playerData.hand.length;
+      document.getElementById(`player${player}-played`).textContent = playerData.cardsPlayed;
+      
+      // Se é o turno do jogador, mostra as cartas
+      if (player === gameState.currentTurn) {
+        handElement.innerHTML = '';
+        handElement.style.opacity = '1';
+        
+        playerData.hand.forEach((card, index) => {
+          const cardElement = createCardElement(card, index, player);
+          handElement.appendChild(cardElement);
+        });
+      } else {
+        // Mostra cartas ocultas
+        handElement.innerHTML = '';
+        handElement.style.opacity = '0.3';
+        
+        for (let i = 0; i < playerData.hand.length; i++) {
+          const hiddenCard = document.createElement('div');
+          hiddenCard.className = 'card disabled';
+          hiddenCard.innerHTML = `
+            <div class="card-icon">🃏</div>
+            <div class="card-name">Carta Oculta</div>
+          `;
+          handElement.appendChild(hiddenCard);
+        }
+      }
+    }
+
+    function createCardElement(card, index, player) {
+      const cardElement = document.createElement('div');
+      cardElement.className = 'card';
+      cardElement.onclick = () => selectCard(index, player);
+      
+      cardElement.innerHTML = `
+        <div class="card-icon">${card.icon}</div>
+        <div class="card-name">${card.name}</div>
+        <div class="card-stats">
+          <span>⚔️${card.attack}</span>
+          <span>🛡️${card.defense}</span>
+        </div>
+        <div class="card-effect">${card.effect}</div>
+      `;
+      
+      return cardElement;
+    }
+
+    function selectCard(cardIndex, player) {
+      if (player !== gameState.currentTurn) return;
+      
+      // Remove seleção anterior
+      document.querySelectorAll('.card').forEach(card => {
+        card.classList.remove('selected');
+      });
+      
+      // Seleciona nova carta
+      const cardElement = event.target.closest('.card');
+      cardElement.classList.add('selected');
+      
+      gameState.selectedCard = cardIndex;
+      document.getElementById('play-card-btn').disabled = false;
+    }
+
+    function playSelectedCard() {
+      if (gameState.selectedCard === null) return;
+      
+      const currentPlayer = gameState[`player${gameState.currentTurn}`];
+      const opponent = gameState[`player${gameState.currentTurn === 1 ? 2 : 1}`];
+      const card = currentPlayer.hand[gameState.selectedCard];
+      
+      // Verifica se o jogador ainda pode jogar cartas
+      if (currentPlayer.cardsPlayed >= gameState.maxCardsPerPlayer) {
+        return;
+      }
+      
+      // Não remove a carta da mão, apenas adiciona às cartas jogadas
+      currentPlayer.playedCards.push({...card});
+      currentPlayer.cardsPlayed++;
+      
+      // Aplica efeitos da carta
+      applyCardEffect(card, gameState.currentTurn);
+      
+      // Reset seleção
+      gameState.selectedCard = null;
+      document.getElementById('play-card-btn').disabled = true;
+      
+      // Atualiza interface
+      updateGameUI();
+      
+      // Verifica vitória
+      if (checkGameEnd()) return;
+      
+      // Próximo turno automaticamente após jogar carta
+      setTimeout(() => {
+        endTurn();
+      }, 1500);
+    }
+
+    function applyCardEffect(card, player) {
+      const currentPlayer = gameState[`player${player}`];
+      const opponent = gameState[`player${player === 1 ? 2 : 1}`];
+      
+      // Efeitos de cura
+      if (card.effect.includes('Cura')) {
+        const healAmount = parseInt(card.effect.match(/\d+/)?.[0] || card.attack || 20);
+        currentPlayer.health = Math.min(currentPlayer.maxHealth, currentPlayer.health + healAmount);
+      }
+      
+      // Efeitos de dano
+      if (card.attack > 0) {
+        let damage = card.attack;
+        
+        // Reduz dano pela defesa das cartas jogadas do oponente
+        const opponentDefense = opponent.playedCards.reduce((total, c) => total + c.defense, 0);
+        damage = Math.max(1, damage - Math.floor(opponentDefense / 2));
+        
+        opponent.health = Math.max(0, opponent.health - damage);
+      }
+    }
+
+    function endTurn() {
+      // Troca turno
+      gameState.currentTurn = gameState.currentTurn === 1 ? 2 : 1;
+      
+      // Reset seleção
+      gameState.selectedCard = null;
+      document.getElementById('play-card-btn').disabled = true;
+      
+      // Verifica se o jogador atual atingiu o limite de cartas
+      const currentPlayer = gameState[`player${gameState.currentTurn}`];
+      if (currentPlayer.cardsPlayed >= gameState.maxCardsPerPlayer) {
+        document.getElementById('play-card-btn').disabled = true;
+        document.getElementById('play-card-btn').textContent = 'Limite Atingido';
+      } else {
+        document.getElementById('play-card-btn').textContent = 'Jogar Carta';
+      }
+      
+      // Atualiza interface
+      updateGameUI();
+    }
+
+    function updateTurnIndicator() {
+      const indicator = document.getElementById('turn-indicator');
+      const currentChar = characters[gameState[`player${gameState.currentTurn}`].character];
+      indicator.textContent = `Turno do Jogador ${gameState.currentTurn} (${currentChar.name})`;
+    }
+
+    function updatePlayedCards() {
+      // Mostra apenas a última carta jogada de cada jogador
+      const player1Slot = document.getElementById('player1-card-slot');
+      const player2Slot = document.getElementById('player2-card-slot');
+      
+      if (gameState.player1.playedCards.length > 0) {
+        const lastCard = gameState.player1.playedCards[gameState.player1.playedCards.length - 1];
+        player1Slot.innerHTML = `
+          <div class="played-card">
+            <div class="card-icon">${lastCard.icon}</div>
+            <div class="card-name">${lastCard.name}</div>
+            <div class="card-stats">
+              <span>⚔️${lastCard.attack}</span>
+              <span>🛡️${lastCard.defense}</span>
+            </div>
+          </div>
+        `;
+        player1Slot.style.opacity = '1';
+      } else {
+        player1Slot.innerHTML = 'Aguardando carta...';
+        player1Slot.style.opacity = '0.5';
+      }
+      
+      if (gameState.player2.playedCards.length > 0) {
+        const lastCard = gameState.player2.playedCards[gameState.player2.playedCards.length - 1];
+        player2Slot.innerHTML = `
+          <div class="played-card">
+            <div class="card-icon">${lastCard.icon}</div>
+            <div class="card-name">${lastCard.name}</div>
+            <div class="card-stats">
+              <span>⚔️${lastCard.attack}</span>
+              <span>🛡️${lastCard.defense}</span>
+            </div>
+          </div>
+        `;
+        player2Slot.style.opacity = '1';
+      } else {
+        player2Slot.innerHTML = 'Aguardando carta...';
+        player2Slot.style.opacity = '0.5';
+      }
+    }
+
+
+
+    function checkGameEnd() {
+      if (gameState.player1.health <= 0) {
+        endGame(2);
+        return true;
+      } else if (gameState.player2.health <= 0) {
+        endGame(1);
+        return true;
+      } else if (gameState.player1.cardsPlayed >= gameState.maxCardsPerPlayer && 
+                 gameState.player2.cardsPlayed >= gameState.maxCardsPerPlayer) {
+        // Ambos jogadores atingiram o limite - quem tem mais vida ganha
+        if (gameState.player1.health > gameState.player2.health) {
+          endGame(1);
+        } else if (gameState.player2.health > gameState.player1.health) {
+          endGame(2);
+        } else {
+          endGame(0); // Empate
+        }
+        return true;
+      }
+      
+      return false;
+    }
+
+    function endGame(winner) {
+      if (winner === 0) {
+        document.getElementById('winner-title').textContent = '🤝 Empate! 🤝';
+        document.getElementById('winner-avatar').textContent = '⚖️';
+        document.getElementById('winner-text').textContent = 'Ambos os heróis lutaram bravamente! O folclore brasileiro celebra a coragem de ambos!';
+      } else {
+        const winnerChar = characters[gameState[`player${winner}`].character];
+        document.getElementById('winner-title').textContent = `🏆 Jogador ${winner} Venceu! 🏆`;
+        document.getElementById('winner-avatar').textContent = winnerChar.icon;
+        document.getElementById('winner-text').textContent = `${winnerChar.name} dominou o duelo! As lendas do Brasil vivem através de sua vitória!`;
+      }
+      
+      showScreen('victory-screen');
+    }
+
+    function restartGame() {
+      gameState = {
+        currentScreen: 'menu',
+        player1: { character: null, health: 100, maxHealth: 100, hand: [], playedCards: [], cardsPlayed: 0 },
+        player2: { character: null, health: 100, maxHealth: 100, hand: [], playedCards: [], cardsPlayed: 0 },
+        currentTurn: 1,
+        selectedCard: null,
+        gameStarted: false,
+        maxCardsPerPlayer: 20
+      };
+      
+      showCharacterSelect();
+    }
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'995e0671f0087e15',t:'MTc2MTY5MjE3My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
